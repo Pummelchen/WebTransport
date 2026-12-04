@@ -499,8 +499,8 @@ public actor WebTransportClient {
             response = try await session.receiveDatagram()
         } else {
             let stream = try await session.openBidirectionalStream()
-            try await stream.send(Data(message.utf8), endOfStream: true)
-            response = try await stream.receive()
+            try await stream.sendChunked(Data(message.utf8), endOfStream: true)
+            response = try await stream.receiveAll()
         }
         guard let responseMessage = String(data: response, encoding: .utf8) else {
             throw WebTransportNetworkRuntimeError.invalidPayload

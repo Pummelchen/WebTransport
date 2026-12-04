@@ -546,6 +546,13 @@ wt_status_t wt_http3_driver_send_datagram(wt_http3_driver_t *driver,
                                           const wt_http3_driver_transport_t *transport,
                                           const uint8_t *data, size_t length);
 
+/* Send additional payload bytes on an already-opened WebTransport data stream in bounded chunks
+ * (supports streaming arbitrary multi-GB payloads with O(1) memory). */
+wt_status_t wt_http3_driver_send_stream_data(wt_http3_driver_t *driver,
+                                             const wt_http3_driver_transport_t *transport,
+                                             uint64_t stream_id, const uint8_t *data,
+                                             size_t length, int fin, uint64_t now);
+
 /* The transport table bound to a QUIC connection: the three adapters that turn this layer's
  * three calls into `wt_quic_connection_open_stream`, `wt_quic_connection_send_stream` and
  * `wt_quic_connection_send_datagram`.

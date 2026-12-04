@@ -66,6 +66,7 @@ set(WT_UNIT_TESTS
   test_webtransport_session
   test_webtransport_framing
   test_webtransport_buffered
+  test_webtransport_datagram_fec
   test_webtransport_error
   test_public_api
   test_api_endpoint

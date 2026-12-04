@@ -135,7 +135,6 @@ wt_status_t wt_http3_driver_open_data_stream(wt_http3_driver_t *driver,
     return WT_ERR_INVALID_ARGUMENT;
   }
   if (data == NULL && length != 0U) return WT_ERR_INVALID_ARGUMENT;
-  if (length > (size_t)WT_HTTP3_DRIVER_SCRATCH) return WT_ERR_LIMIT;
   /* The session must be known before a stream names it: a prefix that names no session is one the peer has to
    * refuse, which is a worse outcome than saying so here. */
   if (driver->session_id_set == 0) return WT_ERR_STATE;
@@ -150,7 +149,8 @@ wt_status_t wt_http3_driver_open_data_stream(wt_http3_driver_t *driver,
   /* Where the prefix ended, taken HERE rather than recomputed: it is the offset before the payload is written,
    * and it is what a later reset of this stream has to commit to (section 4.4). */
   prefix_length = wt_writer_offset(&w);
-  wt_writer_bytes(&w, data, length);
+  size_t first_chunk = length > (size_t)WT_HTTP3_DRIVER_SCRATCH ? (size_t)WT_HTTP3_DRIVER_SCRATCH : length;
+  wt_writer_bytes(&w, data, first_chunk);
   if (!wt_writer_ok(&w)) return WT_ERR_LIMIT;
 
   /* Opened before the prefix is written, because which class of stream the ID is comes from the transport and
@@ -162,8 +162,9 @@ wt_status_t wt_http3_driver_open_data_stream(wt_http3_driver_t *driver,
     return WT_ERR_STATE;
   }
 
-  status =
-      transport->send_stream(transport->context, stream_id, framed, wt_writer_offset(&w), fin, now);
+  int first_fin = (first_chunk == length) ? fin : 0;
+  status = transport->send_stream(transport->context, stream_id, framed, wt_writer_offset(&w),
+                                  first_fin, now);
   if (status != WT_OK) return status;
 
   /* Remembered only once the bytes are away: an owner that has not sent anything yet would make the receive
@@ -173,6 +174,36 @@ wt_status_t wt_http3_driver_open_data_stream(wt_http3_driver_t *driver,
                                 driver->session_id_set);
   if (status != WT_OK) return status;
   if (out_stream_id != NULL) *out_stream_id = stream_id;
+  if (first_chunk < length) {
+    return wt_http3_driver_send_stream_data(driver, transport, stream_id, data + first_chunk,
+                                            length - first_chunk, fin, now);
+  }
+  return WT_OK;
+}
+
+wt_status_t wt_http3_driver_send_stream_data(wt_http3_driver_t *driver,
+                                             const wt_http3_driver_transport_t *transport,
+                                             uint64_t stream_id, const uint8_t *data,
+                                             size_t length, int fin, uint64_t now) {
+  if (driver == NULL || transport == NULL || transport->send_stream == NULL) {
+    return WT_ERR_INVALID_ARGUMENT;
+  }
+  if (data == NULL && length != 0U) return WT_ERR_INVALID_ARGUMENT;
+  if (driver->session_ended != 0) return WT_ERR_STATE;
+  if (length == 0U) {
+    return transport->send_stream(transport->context, stream_id, data, 0U, fin, now);
+  }
+  size_t offset = 0U;
+  while (offset < length) {
+    size_t remaining = length - offset;
+    size_t step = remaining > (size_t)WT_HTTP3_DRIVER_SCRATCH ? (size_t)WT_HTTP3_DRIVER_SCRATCH
+                                                              : remaining;
+    int chunk_fin = (offset + step == length) ? fin : 0;
+    wt_status_t status =
+        transport->send_stream(transport->context, stream_id, data + offset, step, chunk_fin, now);
+    if (status != WT_OK) return status;
+    offset += step;
+  }
   return WT_OK;
 }
 

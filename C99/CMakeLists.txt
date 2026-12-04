@@ -257,6 +257,7 @@ set(WT_WEBTRANSPORT_SOURCES
   src/webtransport/session.c
   src/webtransport/framing.c
   src/webtransport/buffered.c
+  src/webtransport/datagram_fec.c
 )
 list(APPEND WT_CORE_SOURCES ${WT_WEBTRANSPORT_SOURCES})
 
