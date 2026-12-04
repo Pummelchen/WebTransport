@@ -48,3 +48,15 @@ Not checked locally: `C99/scripts/check-format.sh` (`clang-format` not installed
   12-byte little-endian `"FEC1"` header inside standard WebTransport Datagrams.
 - **Protocol check.** Verified against the IETF Datatracker API (`draft-ietf-webtrans-http3` rev 17,
   2 November 2026) that no newer revision or final RFC has been published yet.
+
+## Checksums
+
+```
+WebTransport-swift-1.9-macos-arm64.tar.gz
+  SHA256: SHA256_PENDING
+  Bytes:  ARCHIVE_BYTES_PENDING
+
+WebTransport-c99-1.9-macos-arm64.tar.gz
+  SHA256: C99_SHA256_PENDING
+  Bytes:  C99_ARCHIVE_BYTES_PENDING
+```
